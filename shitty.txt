@@ -1,0 +1,224 @@
+import React, { useState, useEffect } from 'react';
+import Papa from 'papaparse';
+import { Search, BookOpen, User, Hash, Tag, Layers, Rows } from 'lucide-react';
+
+// Your Google Sheet CSV Link
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSGiVbZPgpC9cMgjZzJ7yQXNrh87feYtmr5CoSvqpQGpdNZ_tI6xdmkv44eWYV43cxBmsc6C-qlg8mj/pub?output=csv';
+
+function App() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  // State for the 5 specific filters
+  const [filters, setFilters] = useState({
+    author: '',
+    title: '',
+    courseCode: '',
+    subject: '',
+    supported: ''
+  });
+
+
+  // Fetch and Parse CSV on Load
+  useEffect(() => {
+    Papa.parse(CSV_URL, {
+      download: true,
+      header: false, // Turn OFF header matching to use Column Numbers instead (Safer)
+      skipEmptyLines: true,
+      complete: (results) => {
+        const rawRows = results.data;
+        
+        // Remove the first row (headers)
+        const dataRows = rawRows.slice(1);
+
+        // Map columns by Index (0=A, 1=B, 2=C, 3=D...)
+        // D=3 (Code), E=4 (Subject), F=5 (Supported), G=6 (Title), H=7 (Author)
+        const cleanData = dataRows.map(row => ({
+          code: row[3] || '',
+          subject: row[4] || '',
+          supported: row[5] || '',
+          title: row[6] || '',
+          author: row[7] || '',
+        }));
+
+        console.log("Mapped Data Sample:", cleanData[0]); // Debugging
+        setData(cleanData);
+        setLoading(false);
+      },
+      error: (err) => {
+        console.error("Error fetching CSV:", err);
+        setLoading(false);
+      }
+    });
+  }, []);
+
+  // Handle Input Changes
+  const handleFilterChange = (e) => {
+    const { name, value } = e.target;
+    setFilters(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Filter Logic
+  const filteredData = data.filter(row => {
+    return (
+      row.author.toLowerCase().includes(filters.author.toLowerCase()) &&
+      row.title.toLowerCase().includes(filters.title.toLowerCase()) &&
+      row.code.toLowerCase().includes(filters.courseCode.toLowerCase()) &&
+      row.subject.toLowerCase().includes(filters.subject.toLowerCase()) &&
+      row.supported.toLowerCase().includes(filters.supported.toLowerCase())
+    );
+  });
+
+  return (
+    <div className="min-h-screen relative font-sans text-gray-800 bg-gray-50">
+      
+      {/* BACKGROUND IMAGE */}
+      <div 
+        className="absolute inset-0 z-0 bg-cover bg-center fixed pointer-events-none"
+        style={{ 
+          backgroundImage: 'url("https://images.unsplash.com/photo-1481627834876-b7833e8f5570?q=80&w=2256&auto=format&fit=crop")',
+          opacity: 0.10
+        }}
+      ></div>
+
+      {/* CONTENT LAYER */}
+      <div className="relative z-10 flex flex-col min-h-screen">
+        
+        {/* NAVBAR */}
+        <nav className="w-full bg-white/90 backdrop-blur-md border-b border-gray-200 sticky top-0 shadow-sm z-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-16">
+              <div className="flex-shrink-0 flex items-center gap-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center text-white shadow-md">
+                  <BookOpen size={20} />
+                </div>
+                <span className="font-bold text-xl tracking-tight text-gray-800">Library Search</span>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        {/* MAIN */}
+        <main className="flex-grow container mx-auto px-4 py-8 max-w-7xl">
+          
+          {/* FILTERS */}
+          <div className="bg-white rounded-2xl shadow-xl p-6 mb-8 border border-gray-100">
+            <div className="flex items-center gap-2 mb-6 pb-4 border-b border-gray-100">
+              <Search className="text-blue-600" size={24} />
+              <h2 className="text-xl font-bold text-gray-800">Filter Database</h2>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Author */}
+              <div className="group">
+                <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">Author / اسم المؤلف</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-3 h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition" />
+                  <input type="text" name="author" placeholder="Search author..." value={filters.author} onChange={handleFilterChange} className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" />
+                </div>
+              </div>
+
+              {/* Title */}
+              <div className="group">
+                <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">Title / عنوان الوعاء</label>
+                <div className="relative">
+                  <BookOpen className="absolute left-3 top-3 h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition" />
+                  <input type="text" name="title" placeholder="Search title..." value={filters.title} onChange={handleFilterChange} className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" />
+                </div>
+              </div>
+
+              {/* Course Code */}
+              <div className="group">
+                <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">Course Code / كود المقرر</label>
+                <div className="relative">
+                  <Hash className="absolute left-3 top-3 h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition" />
+                  <input type="text" name="courseCode" placeholder="e.g. ARCH 205" value={filters.courseCode} onChange={handleFilterChange} className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" />
+                </div>
+              </div>
+
+               {/* Supported Course */}
+               <div className="group">
+                <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">Supported Course / المقرر المدعوم</label>
+                <div className="relative">
+                  <Layers className="absolute left-3 top-3 h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition" />
+                  <input type="text" name="supported" placeholder="Search supported course..." value={filters.supported} onChange={handleFilterChange} className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" />
+                </div>
+              </div>
+
+               {/* Subject */}
+               <div className="group">
+                <label className="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-wide">Subject / رؤوس الموضوعات</label>
+                <div className="relative">
+                  <Tag className="absolute left-3 top-3 h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition" />
+                  <input type="text" name="subject" placeholder="Search subject..." value={filters.subject} onChange={handleFilterChange} className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* TABLE */}
+          <div className="bg-white shadow-lg rounded-xl overflow-hidden border border-gray-200">
+            {loading ? (
+              <div className="p-12 text-center flex flex-col items-center justify-center text-gray-500">
+                <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                Loading data...
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-100 border-b border-gray-200">
+                      <th className="p-4 font-bold text-gray-700 text-sm w-1/12">Code</th>
+                      <th className="p-4 font-bold text-gray-700 text-sm w-3/12">Title</th>
+                      <th className="p-4 font-bold text-gray-700 text-sm w-2/12">Author</th>
+                      <th className="p-4 font-bold text-gray-700 text-sm w-2/12">Supported Course</th>
+                      <th className="p-4 font-bold text-gray-700 text-sm w-3/12">Subject</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredData.length > 0 ? (
+                      filteredData.map((row, index) => (
+                        <tr key={index} className="border-b border-gray-100 hover:bg-blue-50/50 transition duration-150 group">
+                          <td className="p-4 text-blue-700 font-bold whitespace-nowrap bg-gray-50/50 group-hover:bg-blue-50/50">
+                            {row.code}
+                          </td>
+                          <td className="p-4 text-gray-900 font-medium">
+                            {row.title}
+                          </td>
+                          <td className="p-4 text-gray-600">
+                            {row.author}
+                          </td>
+                          <td className="p-4 text-gray-500 text-sm">
+                            {row.supported}
+                          </td>
+                          <td className="p-4 text-gray-500 text-sm">
+                            {row.subject}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="5" className="p-12 text-center text-gray-400 italic">
+                          No results found matching your filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {!loading && (
+              <div className="p-4 bg-gray-50 border-t border-gray-200 flex justify-between items-center text-sm text-gray-500">
+                <span>Database Status: Connected</span>
+                <span>Showing {filteredData.length} result{filteredData.length !== 1 && 's'}</span>
+              </div>
+            )}
+          </div>
+
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default App;
